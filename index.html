@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>QR Attendance</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://rawgit.com/schmich/instascan-builds/master/instascan.min.js"></script>
+    <style>
+        body { font-family: Arial; text-align: center; }
+        #qr { margin: 20px; }
+        video { width: 300px; height: 300px; }
+    </style>
+</head>
+<body>
+    <h1>QR Code Attendance</h1>
+    <div id="qr"></div>
+    <button onclick="generateQR()">Generate QR for Session</button>
+    <br><br>
+    <h2>Scan to Attend</h2>
+    <video id="preview"></video>
+    <input type="text" id="name" placeholder="Enter your name">
+    <button onclick="startScan()">Start Scanning</button>
+
+    <script>
+        let scanner;
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbz7LgirxdEW-wN60Pt1pb-kXOjlCChbHC3cM3RGj-p1pxS7Pfa8K1L0aDdwDnuzTViL/exec'; // 
+
+        function generateQR() {
+            const sessionID = Date.now(); // Unique ID
+            new QRCode(document.getElementById("qr"), sessionID.toString());
+        }
+
+        function startScan() {
+            scanner = new Instascan.Scanner({ video: document.getElementById('preview') });
+            scanner.addListener('scan', function (content) {
+                const name = document.getElementById('name').value;
+                if (name) {
+                    fetch(scriptURL, {
+                        method: 'POST',
+                        body: JSON.stringify({ name: name, status: 'Present' }),
+                        headers: { 'Content-Type': 'application/json' }
+                    }).then(() => alert('Attendance marked!'));
+                } else {
+                    alert('Enter your name first.');
+                }
+            });
+            Instascan.Camera.getCameras().then(function (cameras) {
+                if (cameras.length > 0) {
+                    scanner.start(cameras[0]);
+                } else {
+                    alert('No cameras found.');
+                }
+            });
+        }
+    </script>
+</body>
+</html>
